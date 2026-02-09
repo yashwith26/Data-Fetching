@@ -3,6 +3,7 @@ import { get } from "./util/http";
 import { type BlogPost } from "./components/BlogPosts";
 import fetchingImg from './assets/data-fetching.png'
 import BlogPosts from "./components/BlogPosts"
+import ErrorMessage from "./components/ErrorMessage";
 
 type RawDataBlogPost = {
   id: number;
@@ -15,21 +16,30 @@ function App() {
 
   const [fetchedPosts, setFetchedPosts] = useState<BlogPost[]>();
   const [isFetching, setIsFetching] = useState(false);
+  const [error, setError] = useState<string>();
 
   useEffect(() => {
     async function fetchPosts() {
       setIsFetching(true);
-      const data = (await get('https://jsonplaceholder.typicode.com/posts')) as RawDataBlogPost[];
+      try {
+        const data = (await get('https://jsonplaceholder.typicode.com/posts')) as RawDataBlogPost[];
+        const blogPosts: BlogPost[] = data.map(rawPost => {
+          return {
+            id: rawPost.id,
+            title: rawPost.title,
+            text: rawPost.body
+          }
+        });
+        setFetchedPosts(blogPosts);
 
-      const blogPosts: BlogPost[] = data.map(rawPost => {
-        return {
-          id: rawPost.id,
-          title: rawPost.title,
-          text: rawPost.body
+      } catch (error) {
+        if (error instanceof Error) {
+          setError(error.message);
         }
-      });
+        // setError("Failed to fetch posts!");
+      }
+
       setIsFetching(false);
-      setFetchedPosts(blogPosts);
 
     }
 
@@ -38,12 +48,16 @@ function App() {
   }, []);
 
   let content: ReactNode;
+if(error){
+  content=<ErrorMessage text={error}/>
+}
+
   if (fetchedPosts) {
     content = <BlogPosts posts={fetchedPosts} />
   }
 
-  if(isFetching){
-    content=<p id="loading-fallback">Fetching posts...</p>
+  if (isFetching) {
+    content = <p id="loading-fallback">Fetching posts...</p>
   }
 
 
